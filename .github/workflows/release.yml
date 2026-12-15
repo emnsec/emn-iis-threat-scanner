@@ -1,11 +1,11 @@
 name: Release
 
 # Two kinds of release, chosen by the tag's ending:
-#   v2.2.1-ps   PowerShell script release: IIS-ThreatScanner.ps1, Run-IIS-ThreatScanner.cmd,
+#   v2.3.0-ps   PowerShell script release: IIS-ThreatScanner.ps1, Run-IIS-ThreatScanner.cmd,
 #               servers.example.txt, a ZIP with all three, and SHA256SUMS.txt
-#   v2.2.1-exe  Windows app release: IIS-ThreatScanner.exe, IIS-ThreatScanner-Console.exe,
+#   v2.3.0-exe  Windows app release: IIS-ThreatScanner.exe, IIS-ThreatScanner-Console.exe,
 #               servers.example.txt and SHA256SUMS.txt
-#   v2.2.1      (no ending) everything above in one release, as before
+#   v2.3.0      (no ending) everything above in one release, as before
 # Release notes come from docs/releases/<tag>.md when that file exists.
 #
 # Optional signing: add two secrets (Settings > Secrets and variables > Actions, or a
@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing tag to (re)publish, for example v2.2.1-ps or v2.2.1-exe'
+        description: 'Existing tag to (re)publish, for example v2.3.0-ps or v2.3.0-exe'
         required: true
 
 permissions:

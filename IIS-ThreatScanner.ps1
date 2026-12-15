@@ -36,7 +36,9 @@
     Text file with one server per line. Blank lines and lines starting with # are ignored.
 
 .PARAMETER DaysBack
-    Hunt window in days for logs, events and file changes. Default 4.
+    Hunt window in days for logs, events and file changes. Default: every day since December 7,
+    2026, the day before Microsoft released the NemesIIS and IIS2Bleed fixes. The default grows by
+    one each day (9 on December 15, 2026). Pass a number to override it.
 
 .PARAMETER NoGui
     Console mode (for RMM, scheduled tasks, Server Core). Exit codes:
@@ -71,7 +73,7 @@
     Audits every server in the list and writes the CSV / HTML reports.
 
 .NOTES
-    Version   : 2.2.1 (EMN Security edition)
+    Version   : 2.3.0 (EMN Security edition)
     Patch data: Microsoft December 8 and December 10, 2026 releases, as published by
                 2026-12-11. Update $PatchTable and the NemesIIS thresholds as Microsoft revises
                 its advisories.
@@ -81,7 +83,7 @@
 param(
     [string[]]$ComputerName,
     [string]$ServerListPath,
-    [int]$DaysBack = 4,
+    [int]$DaysBack = 0,
     [switch]$NoGui,
     [string]$OutputPrefix,
     [System.Management.Automation.PSCredential]$Credential,
@@ -90,7 +92,15 @@ param(
     [string[]]$TrustedScannerIP
 )
 
-$ScannerVersion = '2.2.1'
+$ScannerVersion = '2.3.0'
+
+# Default hunt window: from December 7, 2026 (the day before Microsoft released the NemesIIS and
+# IIS2Bleed fixes on December 8) up to now, so it grows by one day each day. -DaysBack overrides it.
+$HuntStartDate = [datetime]'2026-12-07'
+if (-not $PSBoundParameters.ContainsKey('DaysBack') -or $DaysBack -lt 1) {
+    $DaysBack = [int][Math]::Ceiling(((Get-Date) - $HuntStartDate).TotalDays)
+    if ($DaysBack -lt 1) { $DaysBack = 1 }
+}
 
 # Indicator IPs carried over from the original hunt script. Matched against client IPs in logs.
 $IocIPs = @('38.33.137.165', '38.107.226.234', '23.166.88.228', '68.168.29.23')

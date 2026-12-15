@@ -28,15 +28,15 @@ Each version is published as two releases on the **Releases** page. Both run the
 
 | Release | Tag | Files | Choose it when |
 |---|---|---|---|
-| **Windows app (.exe)** | `v2.2.1-exe` | `IIS-ThreatScanner.exe` (dashboard), `IIS-ThreatScanner-Console.exe` (text only), `servers.example.txt`, `SHA256SUMS.txt` | **Most people.** Double-click, click **Yes** at the Administrator prompt |
-| **PowerShell script** | `v2.2.1-ps` | `IIS-ThreatScanner-PowerShell-v2.2.1.zip` (the script, the launcher and the example list), the same files loose, `SHA256SUMS.txt` | Your EDR blocks PS2EXE files, or you want to read the code before running it. Extract the ZIP and double-click `Run-IIS-ThreatScanner.cmd` |
+| **Windows app (.exe)** | `v2.3.0-exe` | `IIS-ThreatScanner.exe` (dashboard), `IIS-ThreatScanner-Console.exe` (text only), `servers.example.txt`, `SHA256SUMS.txt` | **Most people.** Double-click, click **Yes** at the Administrator prompt |
+| **PowerShell script** | `v2.3.0-ps` | `IIS-ThreatScanner-PowerShell-v2.3.0.zip` (the script, the launcher and the example list), the same files loose, `SHA256SUMS.txt` | Your EDR blocks PS2EXE files, or you want to read the code before running it. Extract the ZIP and double-click `Run-IIS-ThreatScanner.cmd` |
 
 **Publishing the two releases** (Releases > **Draft a new release**, once for each):
-1. Tag `v2.2.1-exe` (or `v2.2.1-ps`), **Create new tag on publish**, target `main`.
-2. Title `IIS Threat Scanner 2.2.1 - Windows app (.exe)` (or `- PowerShell script`).
-3. Paste the raw text of `docs/releases/v2.2.1-exe.md` (or `v2.2.1-ps.md`) as the description, and click **Publish release**.
+1. Tag `v2.3.0-exe` (or `v2.3.0-ps`), **Create new tag on publish**, target `main`.
+2. Title `IIS Threat Scanner 2.3.0 - Windows app (.exe)` (or `- PowerShell script`).
+3. Paste the raw text of `docs/releases/v2.3.0-exe.md` (or `v2.3.0-ps.md`) as the description, and click **Publish release**.
 
-The **Release** workflow reads the tag's ending (`-exe` or `-ps`), builds only that release's files, and attaches them. A tag with no ending, such as `v2.2.1`, still gets every file in one release.
+The **Release** workflow reads the tag's ending (`-exe` or `-ps`), builds only that release's files, and attaches them. A tag with no ending, such as `v2.3.0`, still gets every file in one release.
 
 ## Requirements
 
@@ -70,7 +70,7 @@ Specific servers with alternate credentials:
 |---|---|---|
 | `-ComputerName` | this computer | One or more targets |
 | `-ServerListPath` | none | Text file, one server per line (`#` comments allowed) |
-| `-DaysBack` | 4 | Hunt window for logs, events and file changes |
+| `-DaysBack` | Days since December 7, 2026 | Hunt window for logs, events and file changes. By default it starts the day before Microsoft released the fixes and grows by one each day (9 on December 15, 2026) |
 | `-NoGui` | off | Console mode for RMM / scheduled tasks |
 | `-OutputPrefix` | `.\IIS_Audit_<timestamp>` (console) | Report path prefix |
 | `-Credential` | current user | WinRM, WMI/RPC and remote event logs |
