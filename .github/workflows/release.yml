@@ -121,9 +121,9 @@ jobs:
           $body | Set-Content -Path dist\.notes.md -Encoding utf8
           $assets = @(Get-ChildItem dist -File | Where-Object { $_.Extension -in '.exe', '.ps1', '.cmd', '.txt', '.zip' } | ForEach-Object { $_.FullName })
           $title = switch ($env:KIND) {
-            'ps'    { "IIS Threat Scanner $env:VERSION - PowerShell script (EMN Security edition)" }
-            'exe'   { "IIS Threat Scanner $env:VERSION - Windows app .exe (EMN Security edition)" }
-            default { "IIS Threat Scanner $env:TAG (EMN Security edition)" }
+            'ps'    { "IIS Threat Scanner $env:VERSION - PowerShell script" }
+            'exe'   { "IIS Threat Scanner $env:VERSION - Windows app .exe" }
+            default { "IIS Threat Scanner $env:TAG" }
           }
           cmd /c "gh release view %TAG% >nul 2>&1"
           if ($LASTEXITCODE -eq 0) {
