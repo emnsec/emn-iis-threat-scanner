@@ -164,7 +164,7 @@ The dashboard and HTML report carry the EMN Security logo, icon and colors. They
   ```powershell
   [Convert]::ToBase64String([IO.File]::ReadAllBytes('.\your-logo.png'))
   ```
-- Re-sign the script after any change.
+- If you sign your copy, re-sign it after any change.
 
 ## Signing
 
