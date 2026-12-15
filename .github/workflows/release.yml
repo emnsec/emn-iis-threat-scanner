@@ -1,10 +1,15 @@
 name: Release
 
-# Publish a release (or push a tag such as v2.2.1) to build and attach:
-#   IIS-ThreatScanner.exe, IIS-ThreatScanner-Console.exe, IIS-ThreatScanner.ps1,
-#   Run-IIS-ThreatScanner.cmd, servers.example.txt and SHA256SUMS.txt
+# Two kinds of release, chosen by the tag's ending:
+#   v2.2.1-ps   PowerShell script release: IIS-ThreatScanner.ps1, Run-IIS-ThreatScanner.cmd,
+#               servers.example.txt, a ZIP with all three, and SHA256SUMS.txt
+#   v2.2.1-exe  Windows app release: IIS-ThreatScanner.exe, IIS-ThreatScanner-Console.exe,
+#               servers.example.txt and SHA256SUMS.txt
+#   v2.2.1      (no ending) everything above in one release, as before
+# Release notes come from docs/releases/<tag>.md when that file exists.
 #
-# Optional signing: add two repository secrets (Settings > Secrets and variables > Actions)
+# Optional signing: add two secrets (Settings > Secrets and variables > Actions, or a
+# 'release' environment)
 #   CODESIGN_PFX_BASE64   = [Convert]::ToBase64String([IO.File]::ReadAllBytes('codesign.pfx'))
 #   CODESIGN_PFX_PASSWORD = the PFX password
 # Without them the release is published unsigned and says so in its notes.
@@ -17,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing tag to (re)publish, for example v2.2.1'
+        description: 'Existing tag to (re)publish, for example v2.2.1-ps or v2.2.1-exe'
         required: true
 
 permissions:
@@ -38,12 +43,28 @@ jobs:
         with:
           ref: ${{ github.event.inputs.tag || github.event.release.tag_name || github.ref }}
 
+      - name: Work out the release kind
+        shell: powershell
+        run: |
+          $kind = if ($env:TAG -match '-ps$') { 'ps' } elseif ($env:TAG -match '-exe$') { 'exe' } else { 'all' }
+          $version = $env:TAG -replace '-(ps|exe)$', ''
+          "KIND=$kind" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Tag $env:TAG -> kind $kind, version $version"
+
       - name: Build executables
+        if: env.KIND != 'ps'
         shell: powershell
         run: |
           Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
           .\build\Build-Exe.ps1 -OutputDir dist -NoSign
-          Copy-Item IIS-ThreatScanner.ps1, Run-IIS-ThreatScanner.cmd, servers.example.txt -Destination dist
+
+      - name: Copy script files
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          Copy-Item servers.example.txt -Destination dist
+          if ($env:KIND -ne 'exe') { Copy-Item IIS-ThreatScanner.ps1, Run-IIS-ThreatScanner.cmd -Destination dist }
 
       - name: Sign (when the CODESIGN secrets are set)
         shell: powershell
@@ -61,7 +82,8 @@ jobs:
           try {
             $flags = [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::Exportable
             $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($pfx, $env:PFX_PW, $flags)
-            foreach ($f in @('dist\IIS-ThreatScanner.exe', 'dist\IIS-ThreatScanner-Console.exe', 'dist\IIS-ThreatScanner.ps1')) {
+            $toSign = @('dist\IIS-ThreatScanner.exe', 'dist\IIS-ThreatScanner-Console.exe', 'dist\IIS-ThreatScanner.ps1') | Where-Object { Test-Path $_ }
+            foreach ($f in $toSign) {
               $sig = Set-AuthenticodeSignature -FilePath $f -Certificate $cert -HashAlgorithm SHA256 -TimestampServer 'http://timestamp.digicert.com'
               Write-Host ("{0}: {1}" -f $f, $sig.Status)
               if ($sig.Status -ne 'Valid' -and $sig.Status -ne 'UnknownError') { throw "Signing failed for $f ($($sig.StatusMessage))" }
@@ -71,10 +93,17 @@ jobs:
             Remove-Item -LiteralPath $pfx -Force -ErrorAction SilentlyContinue
           }
 
+      - name: Package the script release as a ZIP
+        if: env.KIND == 'ps'
+        shell: powershell
+        run: |
+          $zip = "dist\IIS-ThreatScanner-PowerShell-$env:VERSION.zip"
+          Compress-Archive -Path dist\IIS-ThreatScanner.ps1, dist\Run-IIS-ThreatScanner.cmd, dist\servers.example.txt -DestinationPath $zip -Force
+
       - name: Checksums
         shell: powershell
         run: |
-          Get-ChildItem dist -File | Where-Object { $_.Name -notlike '.*' } | Sort-Object Name |
+          Get-ChildItem dist -File | Where-Object { $_.Extension -in '.exe', '.ps1', '.cmd', '.txt', '.zip' -and $_.Name -ne 'SHA256SUMS.txt' } | Sort-Object Name |
             ForEach-Object { '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name } |
             Set-Content -Path dist\SHA256SUMS.txt -Encoding ascii
           Get-Content dist\SHA256SUMS.txt
@@ -90,12 +119,17 @@ jobs:
             $body += "`n`n> **These files are not signed.** Sign them with your code-signing certificate before distributing (see README, *Building the EXE*), or add the CODESIGN secrets and re-run this workflow for the tag."
           }
           $body | Set-Content -Path dist\.notes.md -Encoding utf8
-          $assets = @('dist\IIS-ThreatScanner.exe', 'dist\IIS-ThreatScanner-Console.exe', 'dist\IIS-ThreatScanner.ps1', 'dist\Run-IIS-ThreatScanner.cmd', 'dist\servers.example.txt', 'dist\SHA256SUMS.txt')
+          $assets = @(Get-ChildItem dist -File | Where-Object { $_.Extension -in '.exe', '.ps1', '.cmd', '.txt', '.zip' } | ForEach-Object { $_.FullName })
+          $title = switch ($env:KIND) {
+            'ps'    { "IIS Threat Scanner $env:VERSION - PowerShell script (EMN Security edition)" }
+            'exe'   { "IIS Threat Scanner $env:VERSION - Windows app .exe (EMN Security edition)" }
+            default { "IIS Threat Scanner $env:TAG (EMN Security edition)" }
+          }
           cmd /c "gh release view %TAG% >nul 2>&1"
           if ($LASTEXITCODE -eq 0) {
             gh release edit $env:TAG --notes-file dist\.notes.md
             gh release upload $env:TAG @assets --clobber
           } else {
-            gh release create $env:TAG @assets --title "IIS Threat Scanner $env:TAG (EMN Security edition)" --notes-file dist\.notes.md
+            gh release create $env:TAG @assets --title $title --notes-file dist\.notes.md
           }
           if ($LASTEXITCODE -ne 0) { throw 'gh release failed' }

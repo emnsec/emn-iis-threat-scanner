@@ -22,6 +22,22 @@ The compromise hunt checks:
 
 **Read-only:** the scanner never changes configuration, deletes files or applies mitigations.
 
+## Downloads: two releases
+
+Each version is published as two releases on the **Releases** page. Both run the same scanner and give the same results; pick one.
+
+| Release | Tag | Files | Choose it when |
+|---|---|---|---|
+| **Windows app (.exe)** | `v2.2.1-exe` | `IIS-ThreatScanner.exe` (dashboard), `IIS-ThreatScanner-Console.exe` (text only), `servers.example.txt`, `SHA256SUMS.txt` | **Most people.** Double-click, click **Yes** at the Administrator prompt |
+| **PowerShell script** | `v2.2.1-ps` | `IIS-ThreatScanner-PowerShell-v2.2.1.zip` (the script, the launcher and the example list), the same files loose, `SHA256SUMS.txt` | Your EDR blocks PS2EXE files, or you want to read the code before running it. Extract the ZIP and double-click `Run-IIS-ThreatScanner.cmd` |
+
+**Publishing the two releases** (Releases > **Draft a new release**, once for each):
+1. Tag `v2.2.1-exe` (or `v2.2.1-ps`), **Create new tag on publish**, target `main`.
+2. Title `IIS Threat Scanner 2.2.1 - Windows app (.exe)` (or `- PowerShell script`).
+3. Paste the raw text of `docs/releases/v2.2.1-exe.md` (or `v2.2.1-ps.md`) as the description, and click **Publish release**.
+
+The **Release** workflow reads the tag's ending (`-exe` or `-ps`), builds and signs only that release's files, and attaches them. A tag with no ending, such as `v2.2.1`, still gets every file in one release.
+
 ## Requirements
 
 - Windows PowerShell **5.0 or 5.1** (`powershell.exe`). Built-in on Windows 10/11 and Server 2016+. Server 2012 R2 needs WMF 5.1.
@@ -36,7 +52,7 @@ Dashboard (scans this computer by default; add servers in the left pane):
 ```powershell
 powershell.exe -NoProfile -File .\IIS-ThreatScanner.ps1
 ```
-Or double-click `Run-IIS-ThreatScanner.cmd`, or `IIS-ThreatScanner.exe` if you built the EXE (see **Building the EXE**).
+Or double-click `Run-IIS-ThreatScanner.cmd` (script release), or `IIS-ThreatScanner.exe` (Windows app release, or build it yourself: see **Building the EXE**).
 
 Fleet audit from a server list, console only:
 ```powershell
