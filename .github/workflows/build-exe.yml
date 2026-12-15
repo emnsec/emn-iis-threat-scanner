@@ -1,0 +1,38 @@
+name: Build EXE
+
+# Builds unsigned IIS-ThreatScanner.exe and IIS-ThreatScanner-Console.exe on a Windows runner
+# (Windows PowerShell 5.1 + PS2EXE). Download them from the run's "Artifacts" section, then sign
+# them with your own certificate before distributing (see README, "Building the EXE").
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'IIS-ThreatScanner.ps1'
+      - 'build/**'
+      - 'brands/**'
+      - '.github/workflows/build-exe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build executables (unsigned)
+        shell: powershell
+        run: |
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          .\build\Build-Exe.ps1 -OutputDir dist -NoSign
+
+      - name: Upload executables
+        uses: actions/upload-artifact@v4
+        with:
+          name: IIS-ThreatScanner-exe-unsigned
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 30

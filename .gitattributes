@@ -1,0 +1,7 @@
+# Keep script bytes exactly as committed so Authenticode signatures stay valid.
+*.ps1 -text diff
+*.cmd -text diff
+*.md text eol=lf
+*.txt text eol=crlf
+*.png binary
+*.ico binary

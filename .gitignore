@@ -1,0 +1,8 @@
+# Scan output can contain internal host names, client IPs and file paths. Do not commit it.
+IIS_Audit_*
+*_Summary.csv
+*_DetailedEvidence.csv
+*_Findings.csv
+*_Report.html
+servers.txt
+dist/
