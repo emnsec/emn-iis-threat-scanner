@@ -116,7 +116,7 @@ jobs:
           $notes = "docs\releases\$env:TAG.md"
           $body = if (Test-Path $notes) { Get-Content $notes -Raw } else { "IIS Threat Scanner $env:TAG" }
           if ((Get-Content dist\.signing -Raw).Trim() -eq 'unsigned') {
-            $body += "`n`n> **These files are not signed.** Sign them with your code-signing certificate before distributing (see README, *Building the EXE*), or add the CODESIGN secrets and re-run this workflow for the tag."
+            $body += "`n`n> **These files are not code-signed.** Check each download against ``SHA256SUMS.txt`` before running it."
           }
           $body | Set-Content -Path dist\.notes.md -Encoding utf8
           $assets = @(Get-ChildItem dist -File | Where-Object { $_.Extension -in '.exe', '.ps1', '.cmd', '.txt', '.zip' } | ForEach-Object { $_.FullName })

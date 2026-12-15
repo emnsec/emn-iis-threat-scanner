@@ -36,7 +36,7 @@ Each version is published as two releases on the **Releases** page. Both run the
 2. Title `IIS Threat Scanner 2.2.1 - Windows app (.exe)` (or `- PowerShell script`).
 3. Paste the raw text of `docs/releases/v2.2.1-exe.md` (or `v2.2.1-ps.md`) as the description, and click **Publish release**.
 
-The **Release** workflow reads the tag's ending (`-exe` or `-ps`), builds and signs only that release's files, and attaches them. A tag with no ending, such as `v2.2.1`, still gets every file in one release.
+The **Release** workflow reads the tag's ending (`-exe` or `-ps`), builds only that release's files, and attaches them. A tag with no ending, such as `v2.2.1`, still gets every file in one release.
 
 ## Requirements
 
@@ -127,22 +127,23 @@ The repo builds two executables from the script with [PS2EXE](https://github.com
 
 Both carry the EMN Security icon and the scanner version, and both pass command-line arguments to the script.
 
-**Build and sign on your workstation** (recommended):
+**Build on your workstation:**
 ```powershell
-.\build\Build-Exe.ps1                       # uses your only code-signing certificate
+.\build\Build-Exe.ps1 -NoSign               # unsigned, like the published releases
+.\build\Build-Exe.ps1                       # signs with your only code-signing certificate, if you have one
 .\build\Build-Exe.ps1 -CertThumbprint <thumbprint>
 ```
 The executables go to `dist\`, which Git ignores. The script prints a SHA256 hash for each one.
 
-**Automatic build:** every push that changes the script triggers the **Build EXE** workflow on GitHub. It builds **unsigned** copies, which you can download from the run's **Artifacts** section on the repo's Actions tab. Sign them before distributing:
+**Automatic build:** every push that changes the script triggers the **Build EXE** workflow on GitHub. It builds **unsigned** copies, which you can download from the run's **Artifacts** section on the repo's Actions tab. To sign them for your own organization:
 ```powershell
 Set-AuthenticodeSignature .\IIS-ThreatScanner.exe -Certificate $cert -HashAlgorithm SHA256 -TimestampServer '<your CA timestamp URL>'
 ```
 
 **Things to know before deploying the EXE:**
 - **It is still PowerShell inside.** AMSI and EDR script controls (for example CrowdStrike Script Control) still inspect the embedded script.
-- **Attackers use PS2EXE too,** so some EDR products flag unsigned PS2EXE binaries as suspicious. Sign both files and, if your EDR blocks them, allow-list them by signing certificate or hash.
-- **Rebuild and re-sign after every script change.** The EXE carries a copy of the script from build time.
+- **Attackers use PS2EXE too,** so some EDR products flag unsigned PS2EXE binaries as suspicious. If your EDR blocks them, allow-list them by hash (from `SHA256SUMS.txt`), or use the PowerShell script release.
+- **Rebuild after every script change.** The EXE carries a copy of the script from build time.
 - **Use the Console EXE on Server Core.** The dashboard EXE shows any console output as pop-up boxes, which aren't readable there.
 
 ## How collection works
@@ -167,7 +168,11 @@ The dashboard and HTML report carry the EMN Security logo, icon and colors. They
 
 ## Signing
 
-The script is pure ASCII, so it can be signed without encoding problems:
+**The EMN Security releases are not code-signed.** Check every download against the release's `SHA256SUMS.txt` (`Get-FileHash .\<file>`). Because of this:
+- `Run-IIS-ThreatScanner.cmd` uses `-ExecutionPolicy Bypass` for its own PowerShell process only. It changes no setting on the computer.
+- Windows SmartScreen may show **Windows protected your PC** for the .exe files: **More info** > **Run anyway**, or tick **Unblock** in the file's Properties first.
+
+**Signing your own copy:** if your organization signs internal tools, the script is pure ASCII, so it can be signed without encoding problems:
 ```powershell
 $cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Select-Object -First 1
 Set-AuthenticodeSignature .\IIS-ThreatScanner.ps1 -Certificate $cert -HashAlgorithm SHA256 -TimestampServer '<your CA timestamp URL>'
@@ -175,7 +180,7 @@ Set-AuthenticodeSignature .\IIS-ThreatScanner.ps1 -Certificate $cert -HashAlgori
 - Re-sign after **every** edit.
 - `.gitattributes` stops Git from changing line endings in the `.ps1` file, which would break the signature.
 - To run without a prompt, put the signing certificate in each machine's **Trusted Publishers** store (Group Policy works).
-- `Run-IIS-ThreatScanner.cmd` uses `-ExecutionPolicy AllSigned` for that process only. It works on clients whose default policy is `Restricted`, and it still refuses to run an unsigned or modified script. Before you sign, run the `.ps1` directly with a `RemoteSigned` policy.
+- After signing, you can change `-ExecutionPolicy Bypass` in `Run-IIS-ThreatScanner.cmd` to `AllSigned`, so it refuses to run a modified script.
 
 ## Known limits
 
