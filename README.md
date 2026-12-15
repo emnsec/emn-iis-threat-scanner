@@ -194,8 +194,8 @@ Set-AuthenticodeSignature .\IIS-ThreatScanner.ps1 -Certificate $cert -HashAlgori
 
 ## Disclaimer
 
-This tool is provided as is, without warranty of any kind. It helps you check patch status and look for signs of compromise. A clean result means nothing was found in the data available on each host; it is not proof that a host is secure or was never compromised. Always confirm patch levels against the Microsoft Security Update Guide, and follow your own incident-response process if you find indicators.
+This tool is provided **as is**, without warranty of any kind, express or implied, and **without support**. EMN Security accepts no responsibility or liability for any damage, loss, missed finding or other consequence of downloading or using it. You use it entirely at your own risk.
 
-## Contact
+It helps you check patch status and look for signs of compromise. A clean result means nothing was found in the data available on each host; it is not proof that a host is secure or was never compromised. Always confirm patch levels against the Microsoft Security Update Guide, and follow your own incident-response process if you find indicators.
 
-Questions, bugs or suggestions: open an issue in this repository.
+No support is offered: bug reports, questions and feature requests are not accepted.
